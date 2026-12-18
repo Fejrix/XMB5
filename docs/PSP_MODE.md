@@ -14,7 +14,7 @@ What PSP mode changes (first round):
 | Focused item | title + description | title, thin white rule, description under it |
 | Clock | framed box with an analog dial | `MM/DD  HH:MM` + battery icon, no frame |
 | Hints | "△ : Options" bottom right | hidden |
-| Background | PS3 wave videos (`xmbwaves/`) | your own wave video `/user/data/XMB5/xmbwaves/XMB5_Wave_PSP.mp4` if it is there (plays exactly as recorded, 1080p H.264 seamless loop); else your wallpaper `/user/data/XMB5/psp_wallpaper.png` (or `.jpg`), else the month's PSP colour; white PSP wave drifting over it (`theme/make_psp_wave.py`), no video |
+| Background | PS3 wave videos (`xmbwaves/`) | your wallpaper `/user/data/XMB5/psp_wallpaper.png` (or `.jpg`), else the month's PSP colour, with the noir wave drawn over it as transparent light (no video, see below). `THEME.xmbPspWaveVideo: true` plays your own `/user/data/XMB5/xmbwaves/XMB5_Wave_PSP.mp4` instead |
 | Item icons | PS3 glass icons | PSP-style white glyphs (games, photos and music keep their pictures) |
 
 All numbers live in `PSP_LAYOUT` at the top of `xmb_patch/xmb_native_bundle.js`. They were measured
@@ -50,3 +50,21 @@ so run an official XMB5 release once first. Navigation sounds are read from
 ```bash
 ffmpeg -i cursor.wav -f s16le -ar 48000 -ac 2 cursor.s16le
 ```
+
+## Noir wave without a video
+
+The wave is 16 thin light strands fitted to one loop (21.8 s) of the "PS3 XMB Wave noir" animated wallpaper.
+Every strand is cut into 24 short tilted pieces of `psp_strand.png`; their height, tilt and brightness follow the
+model (`theme/psp_noir_wave_model.json`, 5 kB of Fourier coefficients) on the native driver, so the
+wallpaper shows through. About 380 image views, one animated value.
+
+Similarity to the video (320x180, 44 frames across the loop, measured on what the theme draws):
+
+| Measure | Score |
+| --- | --- |
+| SSIM whole frame | 97.5 % |
+| SSIM only in the band around the wave | 91.8 % |
+| Pixel correlation of the wave layer | 98.3 % |
+
+Not in the model yet: the sparkles at the left end and the darker floor at the bottom of the video.
+To refit: `tools/psp_wave_fit/` (`prep.py`, `fit.py`, `ev.py`, `export.py`, `dump_frames.js`, `score_js.py`; needs the video, numpy, scipy and jax).
