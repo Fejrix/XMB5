@@ -4803,6 +4803,7 @@ var ztXmbNative = (() => {
   }
   /* PSP mode background: your wallpaper (/user/data/XMB5/psp_wallpaper.png or .jpg) or the month's PSP colour, with the white
    * PSP wave drifting over it (theme/make_psp_wave.py). Native-driver loops only: no video player is used. */
+  var XMB_PSP_WAVE_VIDEO = 'XMB5_Wave_PSP.mp4';
   var XMB_PSP_WAVE_W = 2880, XMB_PSP_WAVE_H = 720, XMB_PSP_WAVE_TOP = 300;
   var XMB_PSP_WALLPAPERS = ['/user/data/XMB5/psp_wallpaper.png', '/user/data/XMB5/psp_wallpaper.jpg'];
   function xmbPspWaveValue(key, ms) {
@@ -5051,8 +5052,14 @@ var ztXmbNative = (() => {
         else if (xmbHome.waveSwapping) xmbHome.waveSwapTo = waveTarget;
         var waveName = xmbHome.waveShown;
         var capPlaying = xmbHome.viewer && selected && selected.kind === 'video';   /* V78: one video at a time: the capture plays instead */
-        if (XMB_PSP && !capPlaying) children.push(React.createElement(XmbPspBackground, {key:'psp-background'}));
-        else if (typeof VideoWallpaper === 'function' && !xmbIntroHoldsVideo() && !capPlaying) {
+        /* PSP mode: your own wave video /user/data/XMB5/xmbwaves/XMB5_Wave_PSP.mp4 (seamless H.264 loop) plays exactly as recorded;
+         * without it, the drawn PSP background (wallpaper or month colour + white wave layers). */
+        var pspVideo = XMB_PSP && xmbWaveProbe(XMB_PSP_WAVE_VIDEO);
+        if (XMB_PSP && !pspVideo && !capPlaying) children.push(React.createElement(XmbPspBackground, {key:'psp-background'}));
+        else if (pspVideo && typeof VideoWallpaper === 'function' && !xmbIntroHoldsVideo() && !capPlaying)
+          children.push(el(VideoWallpaper,{key:'psp-wave-video',uri:'http://127.0.0.1:4445/v/'+XMB_PSP_WAVE_VIDEO,sound:false,suppressBgm:!xmbHome.fbPlaying,
+            onPlaying:function () { if (xmbHome.introState === 'revealing') xmbIntroWaveUp('playing'); xmbWavePlaying('playing'); }}));
+        else if (!XMB_PSP && typeof VideoWallpaper === 'function' && !xmbIntroHoldsVideo() && !capPlaying) {
           if (xmbHome.waveLogged !== waveName) { xmbHome.waveLogged = waveName; log('PS5XMB: XMBWEB_WAVE_VIDEO ' + waveName); }
           /* V56: PS3 submenu blur - the blurred copy of the same loop plays on top, faded in by the renderer while a submenu is open.
            * Both videos are (re)started in the same render (the sharp one's key changes when the blurred one is found), so they run in

@@ -14,7 +14,7 @@ What PSP mode changes (first round):
 | Focused item | title + description | title, thin white rule, description under it |
 | Clock | framed box with an analog dial | `MM/DD  HH:MM` + battery icon, no frame |
 | Hints | "△ : Options" bottom right | hidden |
-| Background | PS3 wave videos (`xmbwaves/`) | your wallpaper `/user/data/XMB5/psp_wallpaper.png` (or `.jpg`), else the month's PSP colour; white PSP wave drifting over it (`theme/make_psp_wave.py`), no video |
+| Background | PS3 wave videos (`xmbwaves/`) | your own wave video `/user/data/XMB5/xmbwaves/XMB5_Wave_PSP.mp4` if it is there (plays exactly as recorded, 1080p H.264 seamless loop); else your wallpaper `/user/data/XMB5/psp_wallpaper.png` (or `.jpg`), else the month's PSP colour; white PSP wave drifting over it (`theme/make_psp_wave.py`), no video |
 | Item icons | PS3 glass icons | PSP-style white glyphs (games, photos and music keep their pictures) |
 
 All numbers live in `PSP_LAYOUT` at the top of `xmb_patch/xmb_native_bundle.js`. They were measured
