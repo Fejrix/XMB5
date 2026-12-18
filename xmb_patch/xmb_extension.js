@@ -28,11 +28,30 @@ var ztXmbNative = (() => {
   var require_xmb_core = __commonJS({
     "core/xmb-core.js"(exports, module) {
       "use strict";
-      function createCore(spec) {
+      const PSP_LAYOUT = {
+        // category bar: focused column 2nd from the left, evenly spaced, all icons bright
+        CAT_X: 406, PSP_BAR_STEP: 266, CAT_Y: 337, CAT_Y_ACTIVE_OFFSET: 0,
+        CAT_ICON_ACTIVE: 150, CAT_ICON_INACTIVE: 112, CAT_INACTIVE_ALPHA: 0.86, CAT_FAR_ALPHA: 0.8,
+        CAT_LABEL_Y: 404, CAT_LABEL_SIZE: 34,
+        // item column under the focused category
+        ITEM_ICON_X: 406, ITEM_FOCUS_Y: 565, ITEM_SPACING: 128, ITEM_ACTIVE_PAD: 54,
+        ITEM_ICON_SIZE: 92, ITEM_ICON_ACTIVE: 112, ITEM_TEXT_X: 519, ITEM_TEXT_SIZE: 36, ITEM_TEXT_ACTIVE_SIZE: 38,
+        ITEM_DESC_OFFSET: 50, ITEM_DESC_SIZE: 25, ALPHA_INACTIVE: 0.8,
+        PARENT_COL_X: 144,
+        // focused item underline (PSP thin white rule under the title)
+        PSP_RULE_DY: 24, PSP_RULE_W: 957, PSP_RULE_H: 2,
+        // clock: "MM/DD HH:MM" top right + battery, no frame
+        PSP_CLOCK_RIGHT: 1774, PSP_CLOCK_Y: 71, PSP_CLOCK_SIZE: 36, PSP_BATT_X: 1818, PSP_BATT_Y: 56, PSP_BATT_W: 76, PSP_BATT_H: 32
+      };
+      function createCore(spec, opts) {
         const V = Object.assign({}, spec.layout);
         V.ITEM_FOCUS_Y = 505;
         V.ITEM_ACTIVE_PAD = 95;
         V.PARENT_COL_X = V.ITEM_ICON_X - 262;
+        // PSP: PSP-style XMB proportions (PSP 480x272 measured x4, see docs/PSP_MODE.md)
+        const PSP = !!(spec.psp || opts && opts.psp);
+        if (PSP) Object.assign(V, PSP_LAYOUT);
+        V.PSP = PSP;
         const ICON_SCALE = spec.iconScale || {};
         const ease = {
           // default firmware smoothstep (submenu slide)
@@ -65,7 +84,7 @@ var ztXmbNative = (() => {
         }
         const forElement = (i, pts, extend) => track(pts.map(([e, v]) => [i + e, v]), extend);
         const iconScale = (id) => ICON_SCALE[id] || 1;
-        const BAR_STEP = 200, BAR_GAP = 10;
+        const BAR_STEP = PSP ? V.PSP_BAR_STEP : 200, BAR_GAP = PSP ? 0 : 10;
         const barPts = (c, sign) => {
           const pts = [];
           for (let k = -3; k <= 3; k++) pts.push([c + k, sign * (k === 0 ? 0 : k * BAR_STEP + (k > 0 ? BAR_GAP : -BAR_GAP))]);
@@ -1222,7 +1241,7 @@ var ztXmbNative = (() => {
             const small = mid ? interp(ctl.catPos, core.forElement(i, [[-1, 1], [-0.7, 1], [0, 0], [0.7, 1], [1, 1]])) : null;
             return { tx, ty, alpha, scale, labelA, mid, big, small };
           }, [ctl, i, act, c.sk || c.icon]);
-          const txt = h(Text, { onLayout: act ? layout("full-cat") : void 0, numberOfLines: 1, style: { width: 400, textAlign: "center", fontFamily: font, fontSize: sn.size, lineHeight: CL, color: "rgb(225,210,235)" } }, c.name);
+          const txt = h(Text, { onLayout: act ? layout("full-cat") : void 0, numberOfLines: 1, style: { width: 400, textAlign: "center", fontFamily: font, fontSize: sn.size, lineHeight: CL, color: V.PSP ? "#fff" : "rgb(225,210,235)" } }, c.name);
           return h(
             React.Fragment,
             null,
@@ -1391,6 +1410,7 @@ var ztXmbNative = (() => {
             glowOpacity: glowA,
             probe: focused && !p.ghostOnly ? "full-item" : null
           }));
+          if (V.PSP && descA) kids.push(h(Animated.View, { key: "rule", pointerEvents: "none", style: { position: "absolute", left: textX, top: V.PSP_RULE_DY, width: V.PSP_RULE_W, height: V.PSP_RULE_H, backgroundColor: "rgba(255,255,255,0.85)", opacity: collapse ? descA.a : A.mul(interp(pos, core.ITEM.activeOpacity(i)), A.mul(n.textMul, ctl.optTxt)) } }));
           if (pulseA) kids.push(h(Label, { key: "glow", text, size: V.ITEM_TEXT_ACTIVE_SIZE, left: textX, top: -1, color: "#fff", shadow: SH_GLOW_IN, opacity: A.mul(A.mul(pulseA, n.textMul), ctl.optGlow) }));
           if (descA && item.b) {
             if (item.d) kids.push(h(Label, {
@@ -1643,6 +1663,21 @@ var ztXmbNative = (() => {
           const hourDeg = (d.getHours() % 12 + minPart / 60) * 30;
           const HW = Math.max(2.4, R * 0.18);
           const frameW = V.W - V.CLOCK_FRAME_X;
+          if (V.PSP) {
+            const pspTxt = two(d.getMonth() + 1) + "/" + two(d.getDate()) + "  " + two(d.getHours()) + ":" + two(d.getMinutes());
+            const bx = V.PSP_BATT_X, by = V.PSP_BATT_Y, bw = V.PSP_BATT_W, bh = V.PSP_BATT_H, nub = 6, cells = 3, pad = 5, gap = 4;
+            const cw = (bw - nub - 2 * pad - (cells - 1) * gap) / cells;
+            const bars = [];
+            for (let k = 0; k < cells; k++) bars.push(h(View, { key: "c" + k, style: { position: "absolute", left: bx + nub + pad + k * (cw + gap), top: by + pad, width: cw, height: bh - 2 * pad, backgroundColor: "rgba(255,255,255,0.95)" } }));
+            return h(
+              View,
+              { pointerEvents: "none", style: FILL },
+              h(Label, { key: "txt", text: pspTxt, size: V.PSP_CLOCK_SIZE, left: V.PSP_CLOCK_RIGHT - 400, top: V.PSP_CLOCK_Y, width: 400, align: "right", color: "rgba(255,255,255,0.95)", shadow: SH_INACTIVE }),
+              h(View, { key: "nub", style: { position: "absolute", left: bx, top: by + bh / 2 - 7, width: nub, height: 14, backgroundColor: "rgba(255,255,255,0.95)" } }),
+              h(View, { key: "bat", style: { position: "absolute", left: bx + nub, top: by, width: bw - nub, height: bh, borderWidth: 3, borderColor: "rgba(255,255,255,0.95)", borderRadius: 3 } }),
+              bars
+            );
+          }
           return h(
             View,
             { pointerEvents: "none", style: FILL },
@@ -1768,7 +1803,7 @@ var ztXmbNative = (() => {
       exports.create = function create(host) {
         const { React, rn } = host, log = host.log || function() {
         };
-        const core = createCore(spec);
+        const core = createCore(spec, { psp: !!host.psp });
         const snapCache = {};
         const fontSnap = (px) => {
           if (snapCache[px]) return snapCache[px];
@@ -1976,6 +2011,8 @@ var ztXmbNative = (() => {
 })();
 /* XMB_NATIVE_BUNDLE_END */
   /* Editable in the XMB5 browser: XMB Designer. JSON MUST stay inside markers. */
+  /* PSP mode (PSP-look fork): THEME.xmbPspMode=false brings back the PS3 look. */
+  var XMB_PSP = THEME.xmbPspMode !== false;
   var XMB_DESIGNER = /* XMB_DESIGNER_BEGIN */{"categoryCenterX":566,"categoryTop":195,"categoryCellWidth":203,"categoryFocusSize":168,"categoryIdleSize":117,"categoryIdleDrop":36,"categoryLabelGap":-19,"categoryLabelFont":20,"categoryIdleOpacity":0.9,"itemCenterX":566,"itemFocusY":425,"itemAboveY":309,"itemBelowY":643,"itemGap":80,"gameFocusWidth":180,"gameFocusHeight":180,"gameIdleWidth":78,"gameIdleHeight":78,"otherFocusSize":180,"otherIdleSize":78,"gameLabelX":683,"otherLabelX":683,"gameLabelTop":62,"otherFocusLabelTop":60,"otherIdleLabelTop":16,"gameTitleFont":34,"otherFocusTitleFont":34,"otherIdleTitleFont":30,"subtitleFont":18,"titleGlow":15,"itemIdleOpacity":0.48,"clockRight":64,"clockTop":75,"clockWidth":590,"clockHeight":57,"backgroundColor":"#07152e","gameThumbFit":"contain","showUnfocusedGameNames":false,"showUnfocusedOtherNames":true,"showLastPlayed":true,"gameArtOpacity":0.53}/* XMB_DESIGNER_END */;
   // XMB5 merges persisted settings from var THEME across HomeUI reloads.
   // JSON above supplies build defaults; the xmbD_ keys below are the live saved
@@ -2010,6 +2047,11 @@ var ztXmbNative = (() => {
   XMB_WEB_NATIVE_CATEGORIES.forEach(function(c){
     if (c.id==='settings') c.entries=c.entries.filter(function(e){return XMB_SETTINGS_REMOVED.indexOf(e.name)<0;});
     if (c.id==='photo') c.entries=c.entries.filter(function(e){return e.name!=='Photo Gallery';});
+  });
+  /* PSP mode: PSP-style white glass category icons (theme/make_psp_icons.py) and PSP category names. */
+  if (XMB_PSP) XMB_WEB_NATIVE_CATEGORIES.forEach(function(c){
+    if (['user','settings','photo','music','video','game','network','psn','friends'].indexOf(c.id)>=0) c.asset='psp_cat_'+c.id;
+    if (c.id==='photo') c.name='Photo';
   });
   /* V60: Settings > System Settings on a PS5. The PS3 list without what has no PS5 equivalent (character set / dictionary / predictive
    * text, DivX, ATRAC / WMA, PS Vita, What's New, disc auto-start); the PS5's real values where the PS3 showed one (read through the
@@ -4720,7 +4762,7 @@ var ztXmbNative = (() => {
       var probe=new A.Value(0);
       if (typeof probe.interpolate!=='function') throw new Error('Animated.Value.interpolate missing');
       xmbNativeInstance = ztXmbNative.create({React:React, rn:rn, log:function(m){log('PS5XMB: '+m);},
-        fontSize:fontSize, glow:XMB_NATIVE_OPTS.glow, noPulse:!(A.loop&&A.sequence),
+        fontSize:fontSize, glow:XMB_NATIVE_OPTS.glow, psp:XMB_PSP, noPulse:!(A.loop&&A.sequence),
         assetUri:function(name){return 'file://'+ZT_ASSETS+'XMBUI/'+name+'.png';},
         onLayout:function(kind,e){xmbLayout(kind,e);}, playedLabel:xmbPlayedLabel, badge:xmbBadge, onDwell:xmbFocusDwell, onDwellEnd:xmbFocusEnd, artCheck:xmbArtCheck, glowFor:xmbGlowFor, iconLevels:xmbIconLevels});
       log('PS5XMB: V33_XMBWEB_EXACT_RENDERER_READY');
@@ -5045,7 +5087,7 @@ var ztXmbNative = (() => {
       /* V62: the Information screen is drawn by the renderer (model.info) */
       /* V69: "Triangle: Options" (PS3 hint), bottom right; always mounted, transparent until xmbHintKick fades it in */
       var hv = xmbHintValue();
-      if (hv && rn.Animated && rn.Animated.View && xmbHome.active && !xmbHome.confirmExit)
+      if (hv && !XMB_PSP && rn.Animated && rn.Animated.View && xmbHome.active && !xmbHome.confirmExit)
         children.push(el(rn.Animated.View,{key:'xmb-opt-hint',pointerEvents:'none',style:{position:'absolute',left:1920-96-196,top:1080-84-46,width:196,height:46,
             opacity:hv,flexDirection:'row',alignItems:'center',borderRadius:7,borderWidth:1,
             borderColor:'rgba(150,150,150,0.45)',backgroundColor:'rgba(52,52,52,0.88)',paddingLeft:14}},

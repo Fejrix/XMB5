@@ -1,0 +1,34 @@
+# PSP mode
+
+This fork makes XMB5 look like the PSP XMB instead of the PS3 one. It is on by default.
+Set `xmbPspMode: false` in your theme to get the PS3 look back.
+
+What PSP mode changes (first round):
+
+| Part | PS3 look (XMB5) | PSP mode |
+| --- | --- | --- |
+| Category bar | focused icon centred at x 566, 203 px spacing, big focused icon | focused icon 2nd from the left (x 406), 266 px spacing, all icons bright |
+| Category icons | PS3 glass icons | white glass PSP-style icons (`theme/make_psp_icons.py`, drawn from geometry) |
+| Category name | lilac, under the bar | white, only under the focused icon |
+| Items | text at x 683, 30/34 px | text at x 519, 36/38 px, wider row spacing |
+| Focused item | title + description | title, thin white rule, description under it |
+| Clock | framed box with an analog dial | `MM/DD  HH:MM` + battery icon, no frame |
+| Hints | "△ : Options" bottom right | hidden |
+
+All numbers live in `PSP_LAYOUT` at the top of `xmb_patch/xmb_native_bundle.js`. They were measured
+on a PSP screen (480x272) and scaled to 1920x1080.
+
+## Workflow
+
+1. Edit `xmb_patch/xmb_native_bundle.js` (renderer) or `xmb_patch/xmb_extension.js` (host).
+2. `python3 xmb_patch/embed_native_bundle.py` copies the renderer into `xmb_extension.js` and `theme/theme.js`.
+   Host edits outside the bundle must be made in both files (`python3 xmb_patch/patch_xmb.py` checks they match).
+3. `python3 theme/make_psp_icons.py` regenerates the icons in `theme/particles/`.
+4. Check the layout on the PC: `tools/psp_preview/` (see its README).
+5. Build the ELF (`docs/BUILDING.md`).
+
+## Not done yet
+
+- PSP wave: XMB5 still plays its PS3 wave videos (`/user/data/XMB5/xmbwaves/`).
+- PSP item icons for the PS5 items (they still use the PS3 glass icons).
+- PSP sounds, the PSP options menu (the side panel) and PSP submenu motion.
