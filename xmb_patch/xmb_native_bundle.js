@@ -1846,6 +1846,17 @@ var ztXmbNative = (() => {
         const cache = typeof WeakMap === "function" ? /* @__PURE__ */ new WeakMap() : null;
         const scaleKeyOf = (asset) => /(^|_)psn$/.test(asset || "") ? "psn" : /playstation_store$/.test(asset || "") ? "playstation_store" : "";
         const game0 = (r) => r && r.kind === "game";
+        // PSP mode: the PS3 glass item icons become PSP-style white glyphs (theme/make_psp_icons.py); pictures stay
+        const PSP_ITEM_ICONS = { xmb_icon_000: "psp_cat_user", xmb_icon_041: "psp_cat_user", xmb_icon_002: "psp_cat_photo", xmb_icon_004: "psp_cat_video",
+          xmb_icon_005: "psp_cat_game", xmb_icon_007: "psp_cat_friends", xmb_icon_006: "psp_cat_network", xmb_icon_035: "psp_cat_network", xmb_icon_040: "psp_cat_network",
+          xmb_icon_003: "psp_cat_music", xmb_icon_012: "psp_item_system", xmb_icon_014: "psp_item_clock", xmb_icon_023: "psp_item_theme", xmb_icon_054: "psp_item_power",
+          xmb_icon_022: "psp_item_setting", xmb_icon_062: "psp_item_ms", xmb_icon_063: "psp_item_ms", xmb_icon_064: "psp_item_ms", xmb_icon_066: "psp_item_ms",
+          xmb_icon_037: "psp_item_folder", xmb_icon_psn: "psp_cat_psn" };
+        const pspIcon = (id) => {
+          if (!host.psp || typeof id !== "string") return id;
+          const m = /^xmbweb_(xmb_icon_(\d{3}|psn))$/.exec(id);
+          return m ? PSP_ITEM_ICONS[m[1]] || "psp_item_generic" : id;
+        };
         function adapt(raw) {
           if (!raw) return { n: "", i: "xmbweb_xmb_icon_022" };
           const hit = cache && !game0(raw) && cache.get(raw);
@@ -1857,7 +1868,8 @@ var ztXmbNative = (() => {
           }
           const pic = (game || raw.kind === "user" || raw.kind === "photo") && typeof raw.icon === "string" && raw.icon;
           const icon = pic ? raw.icon.charAt(0) === "/" ? "file://" + raw.icon : raw.icon : game && /^[A-Z]{4}\d{5}$/.test(raw.id || "") ? "file:///user/app/" + raw.id + "/sce_sys/icon0.png" : "";
-          const it = { n: raw.name, i: raw.iconAsset || "xmbweb_xmb_icon_022", sk: scaleKeyOf(raw.iconAsset), src: icon || void 0, raw };
+          const ia = pspIcon(raw.iconAsset || "xmbweb_xmb_icon_022");
+          const it = { n: raw.name, i: ia, sk: scaleKeyOf(ia), src: icon || void 0, raw };
           if (game) {
             const lab = host.playedLabel ? host.playedLabel(raw) : "";
             if (lab) it.d = lab;

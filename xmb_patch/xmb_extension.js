@@ -1854,6 +1854,17 @@ var ztXmbNative = (() => {
         const cache = typeof WeakMap === "function" ? /* @__PURE__ */ new WeakMap() : null;
         const scaleKeyOf = (asset) => /(^|_)psn$/.test(asset || "") ? "psn" : /playstation_store$/.test(asset || "") ? "playstation_store" : "";
         const game0 = (r) => r && r.kind === "game";
+        // PSP mode: the PS3 glass item icons become PSP-style white glyphs (theme/make_psp_icons.py); pictures stay
+        const PSP_ITEM_ICONS = { xmb_icon_000: "psp_cat_user", xmb_icon_041: "psp_cat_user", xmb_icon_002: "psp_cat_photo", xmb_icon_004: "psp_cat_video",
+          xmb_icon_005: "psp_cat_game", xmb_icon_007: "psp_cat_friends", xmb_icon_006: "psp_cat_network", xmb_icon_035: "psp_cat_network", xmb_icon_040: "psp_cat_network",
+          xmb_icon_003: "psp_cat_music", xmb_icon_012: "psp_item_system", xmb_icon_014: "psp_item_clock", xmb_icon_023: "psp_item_theme", xmb_icon_054: "psp_item_power",
+          xmb_icon_022: "psp_item_setting", xmb_icon_062: "psp_item_ms", xmb_icon_063: "psp_item_ms", xmb_icon_064: "psp_item_ms", xmb_icon_066: "psp_item_ms",
+          xmb_icon_037: "psp_item_folder", xmb_icon_psn: "psp_cat_psn" };
+        const pspIcon = (id) => {
+          if (!host.psp || typeof id !== "string") return id;
+          const m = /^xmbweb_(xmb_icon_(\d{3}|psn))$/.exec(id);
+          return m ? PSP_ITEM_ICONS[m[1]] || "psp_item_generic" : id;
+        };
         function adapt(raw) {
           if (!raw) return { n: "", i: "xmbweb_xmb_icon_022" };
           const hit = cache && !game0(raw) && cache.get(raw);
@@ -1865,7 +1876,8 @@ var ztXmbNative = (() => {
           }
           const pic = (game || raw.kind === "user" || raw.kind === "photo") && typeof raw.icon === "string" && raw.icon;
           const icon = pic ? raw.icon.charAt(0) === "/" ? "file://" + raw.icon : raw.icon : game && /^[A-Z]{4}\d{5}$/.test(raw.id || "") ? "file:///user/app/" + raw.id + "/sce_sys/icon0.png" : "";
-          const it = { n: raw.name, i: raw.iconAsset || "xmbweb_xmb_icon_022", sk: scaleKeyOf(raw.iconAsset), src: icon || void 0, raw };
+          const ia = pspIcon(raw.iconAsset || "xmbweb_xmb_icon_022");
+          const it = { n: raw.name, i: ia, sk: scaleKeyOf(ia), src: icon || void 0, raw };
           if (game) {
             const lab = host.playedLabel ? host.playedLabel(raw) : "";
             if (lab) it.d = lab;
@@ -4630,7 +4642,7 @@ var ztXmbNative = (() => {
   }
   /* the wave video may play: not while the intro video has the PS5's one video player */
   function xmbIntroHoldsVideo() { return xmbHome.introState === 'playing' && xmbIntroOn(); }
-  function xmbWaveBackdrop() { return xmbWaveIsNight() ? XMB_WAVE_BACKDROP.night : XMB_WAVE_BACKDROP.day; }
+  function xmbWaveBackdrop() { if (XMB_PSP) return '#000000'; return xmbWaveIsNight() ? XMB_WAVE_BACKDROP.night : XMB_WAVE_BACKDROP.day; }
   /* V33 renderer glue ------------------------------------------------------------------------------ */
   /* glow: 'copies' = halo drawn as text copies (the PS5 engine ignores textShadow); 'native' = textShadow.
    * gameArt: per-game full-screen artwork behind the XMB (not part of xmb-web; off by default). */
@@ -4788,6 +4800,42 @@ var ztXmbNative = (() => {
     catch (e) { log('PS5XMB: ROUTE_NOT_SUPPORTED ' + props.uri + ' ' + e); }
     xmbHome.onLaunch = typeof open === 'function' ? open : null;
     return null;
+  }
+  /* PSP mode background: your wallpaper (/user/data/XMB5/psp_wallpaper.png or .jpg) or the month's PSP colour, with the white
+   * PSP wave drifting over it (theme/make_psp_wave.py). Native-driver loops only: no video player is used. */
+  var XMB_PSP_WAVE_W = 2880, XMB_PSP_WAVE_H = 720, XMB_PSP_WAVE_TOP = 300;
+  var XMB_PSP_WALLPAPERS = ['/user/data/XMB5/psp_wallpaper.png', '/user/data/XMB5/psp_wallpaper.jpg'];
+  function xmbPspWaveValue(key, ms) {
+    var A = T.rn && T.rn.Animated;
+    if (!A || !A.Value) return null;
+    if (!xmbHome[key]) {
+      xmbHome[key] = new A.Value(0);
+      try {
+        if (A.loop) A.loop(A.timing(xmbHome[key], {toValue:1, duration:ms, easing:function(t){return t;}, useNativeDriver:true})).start();
+      } catch (e) { log('PS5XMB: PSP_WAVE_LOOP_FAILED ' + e); }
+    }
+    return xmbHome[key];
+  }
+  function XmbPspBackground(props) {
+    var React=T.React, rn=T.rn, el=React.createElement;
+    var st=React.useState(0), idx=st[0], setIdx=st[1];
+    var month = xmbHome.waveMonth || (new Date().getMonth() + 1);
+    var gradient = 'file://' + ZT_ASSETS + 'XMBUI/psp_bg_' + (month < 10 ? '0' : '') + month + '.png';
+    var uri = idx < XMB_PSP_WALLPAPERS.length ? 'file://' + XMB_PSP_WALLPAPERS[idx] : gradient;
+    var full = {position:'absolute', left:0, top:0, width:1920, height:1080};
+    var kids = [el(rn.Image, {key:'psp-bg-' + uri, source:{uri:uri}, resizeMode:idx < XMB_PSP_WALLPAPERS.length ? 'cover' : 'stretch', style:full,
+      onLoad:function(){ if (xmbHome.introState === 'revealing') xmbIntroWaveUp('psp background'); },
+      onError:function(){ if (idx < XMB_PSP_WALLPAPERS.length) setIdx(idx + 1); }})];
+    var A = rn.Animated, va = xmbPspWaveValue('pspWaveA', 48000), vb = xmbPspWaveValue('pspWaveB', 71000);
+    [['a', va, [0, -XMB_PSP_WAVE_W]], ['b', vb, [-XMB_PSP_WAVE_W, 0]]].forEach(function (L) {
+      var tx = L[1] && L[1].interpolate ? L[1].interpolate({inputRange:[0, 1], outputRange:L[2]}) : 0;
+      var src = {uri:'file://' + ZT_ASSETS + 'XMBUI/psp_wave_' + L[0] + '.png'};
+      kids.push(el(A && A.View ? A.View : rn.View, {key:'psp-wave-' + L[0], pointerEvents:'none',
+        style:{position:'absolute', left:0, top:XMB_PSP_WAVE_TOP, width:XMB_PSP_WAVE_W * 2, height:XMB_PSP_WAVE_H, transform:[{translateX:tx}]}},
+        el(rn.Image, {key:'w0', source:src, resizeMode:'stretch', style:{position:'absolute', left:0, top:0, width:XMB_PSP_WAVE_W, height:XMB_PSP_WAVE_H}}),
+        el(rn.Image, {key:'w1', source:src, resizeMode:'stretch', style:{position:'absolute', left:XMB_PSP_WAVE_W, top:0, width:XMB_PSP_WAVE_W, height:XMB_PSP_WAVE_H}})));
+    });
+    return el(rn.View, {pointerEvents:'none', style:full}, kids);
   }
   function XmbGameArtwork(props) {
     var React=T.React, rn=T.rn;
@@ -5003,7 +5051,8 @@ var ztXmbNative = (() => {
         else if (xmbHome.waveSwapping) xmbHome.waveSwapTo = waveTarget;
         var waveName = xmbHome.waveShown;
         var capPlaying = xmbHome.viewer && selected && selected.kind === 'video';   /* V78: one video at a time: the capture plays instead */
-        if (typeof VideoWallpaper === 'function' && !xmbIntroHoldsVideo() && !capPlaying) {
+        if (XMB_PSP && !capPlaying) children.push(React.createElement(XmbPspBackground, {key:'psp-background'}));
+        else if (typeof VideoWallpaper === 'function' && !xmbIntroHoldsVideo() && !capPlaying) {
           if (xmbHome.waveLogged !== waveName) { xmbHome.waveLogged = waveName; log('PS5XMB: XMBWEB_WAVE_VIDEO ' + waveName); }
           /* V56: PS3 submenu blur - the blurred copy of the same loop plays on top, faded in by the renderer while a submenu is open.
            * Both videos are (re)started in the same render (the sharp one's key changes when the blurred one is found), so they run in

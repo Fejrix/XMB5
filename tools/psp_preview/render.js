@@ -46,7 +46,7 @@ eval(fs.readFileSync(bundlePath, 'utf8') + '\n;globalThis.ztXmbNative=ztXmbNativ
 const X = globalThis.ztXmbNative.create({ React: React2, rn, log: () => {}, psp: mode === 'psp', glow: 'native', noPulse: true, assetUri: (n) => 'file:///x/XMBUI/' + n + '.png', playedLabel: () => '' });
 const it = (name, icon, sub) => ({ name, kind: 'web-menu', iconAsset: icon, subtitle: sub });
 const cats = [
-  { id: 'settings', name: 'Settings', asset: 'psp_cat_settings', items: [it('System Settings', 'psp_item_generic'), it('Network Settings', 'psp_item_generic')] },
+  { id: 'settings', name: 'Settings', asset: 'psp_cat_settings', items: [it('System Settings', 'xmbweb_xmb_icon_012', 'Adjusts settings for this system.'), it('Theme Settings', 'xmbweb_xmb_icon_023'), it('Date and Time Settings', 'xmbweb_xmb_icon_014'), it('PS5 XMB Controls', 'xmbweb_xmb_icon_054')] },
   { id: 'photo', name: 'Photo', asset: 'psp_cat_photo', items: [it('Memory Stick\u2122', 'psp_item_ms', 'Free Space   3824 MB'), it('Slideshow', 'psp_item_slideshow')] },
   { id: 'music', name: 'Music', asset: 'psp_cat_music', items: [it('Memory Stick\u2122', 'psp_item_ms')] },
   { id: 'video', name: 'Video', asset: 'psp_cat_video', items: [it('UMD\u2122', 'psp_item_generic')] },
@@ -54,9 +54,9 @@ const cats = [
   { id: 'network', name: 'Network', asset: 'psp_cat_network', items: [it('Internet Browser', 'psp_item_generic')] },
   { id: 'psn', name: 'PlayStation Network', asset: 'psp_cat_psn', items: [it('PlayStation Store', 'psp_item_generic')] }
 ];
-const c0 = +ci || 1;
+const c0 = ci === undefined ? 1 : +ci;
 const model = { speed: 1, motion: 'ps3', startDelay: 0, dwell: 0, ci: c0, sel: cats.map((c, i) => i === c0 ? (+sel || 0) : 0), cats: cats.map((c) => ({ id: c.id, name: c.name, asset: c.asset, getItems: () => c.items })), stack: [], opt: [], info: null };
 const now = new Date(2026, 10, 18, 19, 36);
 const html = RDS.renderToStaticMarkup(React.createElement(X.View, { model, now, background: null }));
-fs.writeFileSync(outPath, `<!doctype html><html><head><style>@font-face{font-family:PSPFont;src:local("DejaVu Sans")}body{margin:0;width:1920px;height:1080px;overflow:hidden;background:linear-gradient(#1c1c22,#4a4a55)}#r{position:absolute;left:0;top:0;width:1920px;height:1080px}</style></head><body><div id="r">${html}</div></body></html>`);
+fs.writeFileSync(outPath, `<!doctype html><html><head><style>@font-face{font-family:PSPFont;src:local("DejaVu Sans")}body{margin:0;width:1920px;height:1080px;overflow:hidden;background:url(file://${ICONS}/psp_wave_a.png) 0 300px/2880px 720px no-repeat,url(file://${ICONS}/psp_wave_b.png) -900px 300px/2880px 720px no-repeat,url(file://${ICONS}/psp_bg_${process.env.MONTH || '11'}.png) 0 0/100% 100% no-repeat}#r{position:absolute;left:0;top:0;width:1920px;height:1080px}</style></head><body><div id="r">${html}</div></body></html>`);
 console.log('ok', html.length);

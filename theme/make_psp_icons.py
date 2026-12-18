@@ -154,6 +154,37 @@ def item_generic():
     return m
 
 
+def item_system():   # a handheld console outline (generic)
+    m = canvas(); d = ImageDraw.Draw(m)
+    rr(d, (110, 340, 914, 700), 180); rr(d, (330, 390, 694, 650), 20, fill=0)
+    ell(d, 220, 520, 45, fill=0); ell(d, 804, 520, 45, fill=0)
+    return m
+
+
+def item_clock():
+    m = canvas(); ring(m, 512, 512, 340, 60)
+    d = ImageDraw.Draw(m)
+    rr(d, (487, 260, 537, 540), 25); rr(d, (487, 487, 700, 537), 25)
+    return m
+
+
+def item_theme():    # palette
+    m = canvas(); d = ImageDraw.Draw(m)
+    ell(d, 512, 512, 360, 300)
+    ell(d, 640, 650, 70, fill=0)
+    for (x, y) in ((330, 420), (470, 330), (630, 360), (330, 590)):
+        ell(d, x, y, 50, fill=0)
+    return m
+
+
+def item_power():
+    m = canvas(); ring(m, 512, 540, 300, 64)
+    d = ImageDraw.Draw(m)
+    d.rectangle((420, 150, 604, 520), fill=0)
+    rr(d, (480, 170, 544, 520), 32)
+    return m
+
+
 def gradient(top, bottom):
     g = Image.linear_gradient('L').resize((S, S))
     r = Image.new('RGB', (S, S))
@@ -189,7 +220,8 @@ def psn_icon():
 
 CATS = {'settings': settings, 'photo': photo, 'music': music, 'video': video, 'game': game,
         'network': network, 'user': user, 'friends': friends}
-ITEMS = {'ms': item_ms, 'folder': item_folder, 'slideshow': item_slideshow, 'generic': item_generic}
+ITEMS = {'ms': item_ms, 'folder': item_folder, 'slideshow': item_slideshow, 'generic': item_generic,
+         'system': item_system, 'clock': item_clock, 'theme': item_theme, 'power': item_power, 'setting': settings}
 
 if __name__ == '__main__':
     OUT_DIR.mkdir(parents=True, exist_ok=True)

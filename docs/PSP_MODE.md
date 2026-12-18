@@ -14,6 +14,8 @@ What PSP mode changes (first round):
 | Focused item | title + description | title, thin white rule, description under it |
 | Clock | framed box with an analog dial | `MM/DD  HH:MM` + battery icon, no frame |
 | Hints | "△ : Options" bottom right | hidden |
+| Background | PS3 wave videos (`xmbwaves/`) | your wallpaper `/user/data/XMB5/psp_wallpaper.png` (or `.jpg`), else the month's PSP colour; white PSP wave drifting over it (`theme/make_psp_wave.py`), no video |
+| Item icons | PS3 glass icons | PSP-style white glyphs (games, photos and music keep their pictures) |
 
 All numbers live in `PSP_LAYOUT` at the top of `xmb_patch/xmb_native_bundle.js`. They were measured
 on a PSP screen (480x272) and scaled to 1920x1080.
@@ -23,14 +25,13 @@ on a PSP screen (480x272) and scaled to 1920x1080.
 1. Edit `xmb_patch/xmb_native_bundle.js` (renderer) or `xmb_patch/xmb_extension.js` (host).
 2. `python3 xmb_patch/embed_native_bundle.py` copies the renderer into `xmb_extension.js` and `theme/theme.js`.
    Host edits outside the bundle must be made in both files (`python3 xmb_patch/patch_xmb.py` checks they match).
-3. `python3 theme/make_psp_icons.py` regenerates the icons in `theme/particles/`.
+3. `python3 theme/make_psp_icons.py` and `python3 theme/make_psp_wave.py` regenerate the icons, wave and month colours in `theme/particles/`.
 4. Check the layout on the PC: `tools/psp_preview/` (see its README).
 5. Build the ELF (`docs/BUILDING.md`).
 
 ## Not done yet
 
-- PSP wave: XMB5 still plays its PS3 wave videos (`/user/data/XMB5/xmbwaves/`).
-- PSP item icons for the PS5 items (they still use the PS3 glass icons).
+- The month colours are approximate (`MONTHS` in `theme/make_psp_wave.py`).
 - PSP sounds, the PSP options menu (the side panel) and PSP submenu motion.
 
 ## Building without the original media
