@@ -166,7 +166,43 @@ int g_xmb_voice_count = 0;
 std::atomic<bool> g_xmb_sfx_backend_ready{false};
 std::atomic<bool> g_xmb_sfx_backend_failed{false};
 
+/* PSP mode: a sound file on the console replaces the built-in one, so your own PSP sounds can be used
+ * (raw 48 kHz stereo signed 16-bit little-endian PCM, e.g. ffmpeg -i in.wav -f s16le -ar 48000 -ac 2 cursor.s16le).
+ * Looked for once per sound in /user/data/XMB5/sounds/<name>.s16le; builds without embedded sounds need them. */
+SfxSample xmb_sfx_embedded(int which);
 SfxSample xmb_sfx_sample(int which) {
+  static std::string files[7];
+  static bool tried[7] = {};
+  const SfxSample in = xmb_sfx_embedded(which);
+  const int k = (which >= 1 && which <= 6) ? which : 6;
+  if (!tried[k]) {
+    tried[k] = true;
+    const std::string path = std::string("/user/data/XMB5/sounds/") + in.label + ".s16le";
+    int fd = open(path.c_str(), O_RDONLY);
+    if (fd >= 0) {
+      struct stat st {};
+      if (fstat(fd, &st) == 0 && st.st_size >= 1024 && st.st_size <= 512000) {
+        files[k].resize((size_t)st.st_size);
+        size_t pos = 0;
+        while (pos < files[k].size()) {
+          const ssize_t n = read(fd, &files[k][pos], files[k].size() - pos);
+          if (n <= 0) break;
+          pos += (size_t)n;
+        }
+        if (pos != files[k].size()) files[k].clear();
+        files[k].resize(files[k].size() & ~(size_t)3);
+      }
+      close(fd);
+      zt_log("PS5XMB: SFX_FILE %s bytes=%zu", path.c_str(), files[k].size());
+    }
+  }
+  if (!files[k].empty()) {
+    const unsigned char *d = (const unsigned char *)files[k].data();
+    return {d, d + files[k].size(), in.label};
+  }
+  return in;
+}
+SfxSample xmb_sfx_embedded(int which) {
   switch (which) {
     case 1: return {zt_xmb_snd_cursor_start,   zt_xmb_snd_cursor_end,   "cursor"};
     case 2: return {zt_xmb_snd_category_start, zt_xmb_snd_category_end, "category"};

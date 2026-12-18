@@ -19,7 +19,7 @@ src, out = sys.argv[1], sys.argv[2]
 import zlib
 all_names = sorted(f[:-4] for f in os.listdir(src) if f.endswith('.png'))
 def active(name):
-    return (name.startswith('xmbweb_') or name.startswith('btn_') or
+    return (name.startswith('xmbweb_') or name.startswith('psp_') or name.startswith('btn_') or
             name.startswith('ui_') or name.startswith('d_ps_') or
             name in ('xmb_item_game', 'bg_clear', 'dot'))
 names = [n for n in all_names if active(n)]

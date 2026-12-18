@@ -86,3 +86,6 @@ PUBLIC_FILES.txt
 /REBASE_DECISIONS.json
 
 /RUN_ONE_BULK_GHIDRA_RESEARCH.cmd
+
+# owner-supplied PlayStation Network logo (not redistributed); make_psp_icons.py uses it when present
+theme/psp_psn_logo.png

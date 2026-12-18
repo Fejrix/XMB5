@@ -20,11 +20,33 @@ var ztXmbNative = (() => {
   var require_xmb_core = __commonJS({
     "core/xmb-core.js"(exports, module) {
       "use strict";
-      function createCore(spec) {
+      const PSP_LAYOUT = {
+        // category bar: focused column 2nd from the left, evenly spaced, all icons bright
+        CAT_X: 406, PSP_BAR_STEP: 266, CAT_Y: 337, CAT_Y_ACTIVE_OFFSET: 0,
+        CAT_ICON_ACTIVE: 150, CAT_ICON_INACTIVE: 112, CAT_INACTIVE_ALPHA: 0.86, CAT_FAR_ALPHA: 0.8,
+        CAT_LABEL_Y: 404, CAT_LABEL_SIZE: 34,
+        // item column under the focused category
+        ITEM_ICON_X: 406, ITEM_FOCUS_Y: 565, ITEM_SPACING: 128, ITEM_ACTIVE_PAD: 54,
+        ITEM_ICON_SIZE: 92, ITEM_ICON_ACTIVE: 112, ITEM_TEXT_X: 519, ITEM_TEXT_SIZE: 36, ITEM_TEXT_ACTIVE_SIZE: 38,
+        ITEM_DESC_OFFSET: 50, ITEM_DESC_SIZE: 25, ALPHA_INACTIVE: 0.8,
+        PARENT_COL_X: 144,
+        // focused item underline (PSP thin white rule under the title)
+        PSP_RULE_DY: 24, PSP_RULE_W: 957, PSP_RULE_H: 2,
+        // clock: "MM/DD HH:MM" top right + battery, no frame
+        PSP_CLOCK_RIGHT: 1774, PSP_CLOCK_Y: 71, PSP_CLOCK_SIZE: 36, PSP_BATT_X: 1818, PSP_BATT_Y: 56, PSP_BATT_W: 76, PSP_BATT_H: 32
+      };
+      function createCore(spec, opts) {
         const V = Object.assign({}, spec.layout);
         V.ITEM_FOCUS_Y = 505;
         V.ITEM_ACTIVE_PAD = 95;
         V.PARENT_COL_X = V.ITEM_ICON_X - 262;
+        // PSP: PSP-style XMB proportions (PSP 480x272 measured x4, see docs/PSP_MODE.md)
+        const PSP = !!(spec.psp || opts && opts.psp);          // full PSP layout
+        const PSP_UI = PSP || !!(opts && opts.pspUi);          // PSP icons + clock on the original layout
+        if (PSP) Object.assign(V, PSP_LAYOUT);
+        else if (PSP_UI) for (const k in PSP_LAYOUT) if (/^PSP_(CLOCK|BATT)/.test(k)) V[k] = PSP_LAYOUT[k];
+        V.PSP = PSP;
+        V.PSP_UI = PSP_UI;
         const ICON_SCALE = spec.iconScale || {};
         const ease = {
           // default firmware smoothstep (submenu slide)
@@ -57,7 +79,7 @@ var ztXmbNative = (() => {
         }
         const forElement = (i, pts, extend) => track(pts.map(([e, v]) => [i + e, v]), extend);
         const iconScale = (id) => ICON_SCALE[id] || 1;
-        const BAR_STEP = 200, BAR_GAP = 10;
+        const BAR_STEP = PSP ? V.PSP_BAR_STEP : 200, BAR_GAP = PSP ? 0 : 10;
         const barPts = (c, sign) => {
           const pts = [];
           for (let k = -3; k <= 3; k++) pts.push([c + k, sign * (k === 0 ? 0 : k * BAR_STEP + (k > 0 ? BAR_GAP : -BAR_GAP))]);
@@ -1214,7 +1236,7 @@ var ztXmbNative = (() => {
             const small = mid ? interp(ctl.catPos, core.forElement(i, [[-1, 1], [-0.7, 1], [0, 0], [0.7, 1], [1, 1]])) : null;
             return { tx, ty, alpha, scale, labelA, mid, big, small };
           }, [ctl, i, act, c.sk || c.icon]);
-          const txt = h(Text, { onLayout: act ? layout("full-cat") : void 0, numberOfLines: 1, style: { width: 400, textAlign: "center", fontFamily: font, fontSize: sn.size, lineHeight: CL, color: "rgb(225,210,235)" } }, c.name);
+          const txt = h(Text, { onLayout: act ? layout("full-cat") : void 0, numberOfLines: 1, style: { width: 400, textAlign: "center", fontFamily: font, fontSize: sn.size, lineHeight: CL, color: V.PSP ? "#fff" : "rgb(225,210,235)" } }, c.name);
           return h(
             React.Fragment,
             null,
@@ -1383,6 +1405,7 @@ var ztXmbNative = (() => {
             glowOpacity: glowA,
             probe: focused && !p.ghostOnly ? "full-item" : null
           }));
+          if (V.PSP && descA) kids.push(h(Animated.View, { key: "rule", pointerEvents: "none", style: { position: "absolute", left: textX, top: V.PSP_RULE_DY, width: V.PSP_RULE_W, height: V.PSP_RULE_H, backgroundColor: "rgba(255,255,255,0.85)", opacity: collapse ? descA.a : A.mul(interp(pos, core.ITEM.activeOpacity(i)), A.mul(n.textMul, ctl.optTxt)) } }));
           if (pulseA) kids.push(h(Label, { key: "glow", text, size: V.ITEM_TEXT_ACTIVE_SIZE, left: textX, top: -1, color: "#fff", shadow: SH_GLOW_IN, opacity: A.mul(A.mul(pulseA, n.textMul), ctl.optGlow) }));
           if (descA && item.b) {
             if (item.d) kids.push(h(Label, {
@@ -1635,6 +1658,21 @@ var ztXmbNative = (() => {
           const hourDeg = (d.getHours() % 12 + minPart / 60) * 30;
           const HW = Math.max(2.4, R * 0.18);
           const frameW = V.W - V.CLOCK_FRAME_X;
+          if (V.PSP_UI) {
+            const pspTxt = two(d.getMonth() + 1) + "/" + two(d.getDate()) + "  " + two(d.getHours()) + ":" + two(d.getMinutes());
+            const bx = V.PSP_BATT_X, by = V.PSP_BATT_Y, bw = V.PSP_BATT_W, bh = V.PSP_BATT_H, nub = 6, cells = 3, pad = 5, gap = 4;
+            const cw = (bw - nub - 2 * pad - (cells - 1) * gap) / cells;
+            const bars = [];
+            for (let k = 0; k < cells; k++) bars.push(h(View, { key: "c" + k, style: { position: "absolute", left: bx + nub + pad + k * (cw + gap), top: by + pad, width: cw, height: bh - 2 * pad, backgroundColor: "rgba(255,255,255,0.95)" } }));
+            return h(
+              View,
+              { pointerEvents: "none", style: FILL },
+              h(Label, { key: "txt", text: pspTxt, size: V.PSP_CLOCK_SIZE, left: V.PSP_CLOCK_RIGHT - 400, top: V.PSP_CLOCK_Y, width: 400, align: "right", color: "rgba(255,255,255,0.95)", shadow: SH_INACTIVE }),
+              h(View, { key: "nub", style: { position: "absolute", left: bx, top: by + bh / 2 - 7, width: nub, height: 14, backgroundColor: "rgba(255,255,255,0.95)" } }),
+              h(View, { key: "bat", style: { position: "absolute", left: bx + nub, top: by, width: bw - nub, height: bh, borderWidth: 3, borderColor: "rgba(255,255,255,0.95)", borderRadius: 3 } }),
+              bars
+            );
+          }
           return h(
             View,
             { pointerEvents: "none", style: FILL },
@@ -1760,7 +1798,7 @@ var ztXmbNative = (() => {
       exports.create = function create(host) {
         const { React, rn } = host, log = host.log || function() {
         };
-        const core = createCore(spec);
+        const core = createCore(spec, { psp: !!host.psp && !!host.pspFull, pspUi: !!host.psp });
         const snapCache = {};
         const fontSnap = (px) => {
           if (snapCache[px]) return snapCache[px];
@@ -1811,6 +1849,17 @@ var ztXmbNative = (() => {
         const cache = typeof WeakMap === "function" ? /* @__PURE__ */ new WeakMap() : null;
         const scaleKeyOf = (asset) => /(^|_)psn$/.test(asset || "") ? "psn" : /playstation_store$/.test(asset || "") ? "playstation_store" : "";
         const game0 = (r) => r && r.kind === "game";
+        // PSP mode: the PS3 glass item icons become PSP-style white glyphs (theme/make_psp_icons.py); pictures stay
+        const PSP_ITEM_ICONS = { xmb_icon_000: "psp_cat_user", xmb_icon_041: "psp_cat_user", xmb_icon_002: "psp_cat_photo", xmb_icon_004: "psp_cat_video",
+          xmb_icon_005: "psp_cat_game", xmb_icon_007: "psp_cat_friends", xmb_icon_006: "psp_cat_network", xmb_icon_035: "psp_cat_network", xmb_icon_040: "psp_cat_network",
+          xmb_icon_003: "psp_cat_music", xmb_icon_012: "psp_item_system", xmb_icon_014: "psp_item_clock", xmb_icon_023: "psp_item_theme", xmb_icon_054: "psp_item_power",
+          xmb_icon_022: "psp_item_setting", xmb_icon_062: "psp_item_ms", xmb_icon_063: "psp_item_ms", xmb_icon_064: "psp_item_ms", xmb_icon_066: "psp_item_ms",
+          xmb_icon_037: "psp_item_folder", xmb_icon_psn: "psp_cat_psn" };
+        const pspIcon = (id) => {
+          if (!host.psp || typeof id !== "string") return id;
+          const m = /^xmbweb_(xmb_icon_(\d{3}|psn))$/.exec(id);
+          return m ? PSP_ITEM_ICONS[m[1]] || "psp_item_generic" : id;
+        };
         function adapt(raw) {
           if (!raw) return { n: "", i: "xmbweb_xmb_icon_022" };
           const hit = cache && !game0(raw) && cache.get(raw);
@@ -1822,7 +1871,8 @@ var ztXmbNative = (() => {
           }
           const pic = (game || raw.kind === "user" || raw.kind === "photo") && typeof raw.icon === "string" && raw.icon;
           const icon = pic ? raw.icon.charAt(0) === "/" ? "file://" + raw.icon : raw.icon : game && /^[A-Z]{4}\d{5}$/.test(raw.id || "") ? "file:///user/app/" + raw.id + "/sce_sys/icon0.png" : "";
-          const it = { n: raw.name, i: raw.iconAsset || "xmbweb_xmb_icon_022", sk: scaleKeyOf(raw.iconAsset), src: icon || void 0, raw };
+          const ia = pspIcon(raw.iconAsset || "xmbweb_xmb_icon_022");
+          const it = { n: raw.name, i: ia, sk: scaleKeyOf(ia), src: icon || void 0, raw };
           if (game) {
             const lab = host.playedLabel ? host.playedLabel(raw) : "";
             if (lab) it.d = lab;
