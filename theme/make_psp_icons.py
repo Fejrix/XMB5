@@ -72,15 +72,20 @@ def video():      # film strip
     return m
 
 
-def game():       # generic gamepad
+def game():       # gamepad: one smooth body with two grips, d-pad, four buttons and two sticks cut out
     m = canvas(); d = ImageDraw.Draw(m)
-    ell(d, 300, 560, 190, 170); ell(d, 724, 560, 190, 170)
-    rr(d, (300, 390, 724, 690), 120)
-    d.polygon([(150, 600), (250, 800), (380, 720)], fill=255); d.polygon([(874, 600), (774, 800), (644, 720)], fill=255)
-    ell(d, 205, 750, 90); ell(d, 819, 750, 90)
-    d.rectangle((250, 530, 360, 570), fill=0); d.rectangle((285, 495, 325, 605), fill=0)
-    for (x, y) in ((724, 490), (724, 630), (654, 560), (794, 560)):
-        ell(d, x, y, 28, fill=0)
+    rr(d, (220, 320, 804, 560), 120)
+    d.polygon([(230, 420), (330, 450), (420, 600), (300, 760), (170, 740), (150, 600)], fill=255)
+    d.polygon([(794, 420), (694, 450), (604, 600), (724, 760), (854, 740), (874, 600)], fill=255)
+    ell(d, 225, 700, 80); ell(d, 799, 700, 80)
+    rr(d, (300, 440, 724, 620), 90)
+    m = m.filter(ImageFilter.GaussianBlur(28)).point(lambda v: 255 if v > 128 else 0)
+    d = ImageDraw.Draw(m)
+    rr(d, (300 - 70, 420, 300 + 70, 462), 10, fill=0); rr(d, (300 - 21, 371, 300 + 21, 511), 10, fill=0)
+    for (x, y) in ((724, 380), (724, 510), (659, 445), (789, 445)):
+        ell(d, x, y, 30, fill=0)
+    for x in (420, 604):
+        ell(d, x, 585, 64, fill=0); ell(d, x, 585, 40)
     return m
 
 
@@ -210,7 +215,17 @@ def glass(mask, top=(255, 255, 255), bottom=(196, 196, 236), glow=0.55):
     return out.resize((OUT, OUT), Image.LANCZOS)
 
 
+PSN_LOGO = Path(__file__).resolve().parent / 'psp_psn_logo.png'   # supplied by the theme owner (RGBA)
+
+
 def psn_icon():
+    if PSN_LOGO.is_file():
+        im = Image.open(PSN_LOGO).convert('RGBA')
+        im = im.crop(im.getbbox())
+        side = int(max(im.size) * 1.08)
+        sq = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+        sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2), im)
+        return sq.resize((OUT, OUT), Image.LANCZOS)
     m = psn()
     orb = glass(m, (150, 170, 255), (40, 60, 190), 0.4)
     mark = canvas(); ring(mark, 512, 512, 230, 60)
