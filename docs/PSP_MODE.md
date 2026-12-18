@@ -32,3 +32,20 @@ on a PSP screen (480x272) and scaled to 1920x1080.
 - PSP wave: XMB5 still plays its PS3 wave videos (`/user/data/XMB5/xmbwaves/`).
 - PSP item icons for the PS5 items (they still use the PS3 glass icons).
 - PSP sounds, the PSP options menu (the side panel) and PSP submenu motion.
+
+## Building without the original media
+
+The public repo has no PS3 sounds, wave loops, Rodin font or glow slices. Build anyway with:
+
+```bash
+python3 xmb_patch/embed_media.py --allow-missing   # empty media symbols
+./scripts/build_zhithemes.sh
+```
+
+Such an ELF does not overwrite the media that an official XMB5 release already put on the console,
+so run an official XMB5 release once first. Navigation sounds are read from
+`/user/data/XMB5/sounds/<cursor|category|decide|cancel|ok|ng>.s16le` (raw 48 kHz stereo s16le), for example:
+
+```bash
+ffmpeg -i cursor.wav -f s16le -ar 48000 -ac 2 cursor.s16le
+```
