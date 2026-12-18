@@ -1,5 +1,9 @@
 # PSP mode
 
+> **Default since this change:** the original XMB5 (PS3 layout, its month wave videos from `XMB5_Waves.zip`, sounds) with only the
+> PSP icons and the PSP clock. `THEME.xmbPspMode: 'full'` turns on everything below (PSP layout, drawn background);
+> `false` gives the plain PS3 look.
+
 This fork makes XMB5 look like the PSP XMB instead of the PS3 one. It is on by default.
 Set `xmbPspMode: false` in your theme to get the PS3 look back.
 

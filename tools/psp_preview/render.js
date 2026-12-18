@@ -43,7 +43,7 @@ const rn = { View, Text, Image, Animated: { View, Text, Image, Value: AValue, ad
 const React2 = Object.assign({}, React, { useEffect: () => {}, useLayoutEffect: () => {} });
 globalThis.setTimeout = globalThis.setTimeout;
 eval(fs.readFileSync(bundlePath, 'utf8') + '\n;globalThis.ztXmbNative=ztXmbNative;');
-const X = globalThis.ztXmbNative.create({ React: React2, rn, log: () => {}, psp: mode === 'psp', glow: 'native', noPulse: true, assetUri: (n) => 'file:///x/XMBUI/' + n + '.png', playedLabel: () => '' });
+const X = globalThis.ztXmbNative.create({ React: React2, rn, log: () => {}, psp: mode === 'psp' || mode === 'icons', pspFull: mode === 'psp', glow: 'native', noPulse: true, assetUri: (n) => 'file:///x/XMBUI/' + n + '.png', playedLabel: () => '' });
 const it = (name, icon, sub) => ({ name, kind: 'web-menu', iconAsset: icon, subtitle: sub });
 const cats = [
   { id: 'settings', name: 'Settings', asset: 'psp_cat_settings', items: [it('System Settings', 'xmbweb_xmb_icon_012', 'Adjusts settings for this system.'), it('Theme Settings', 'xmbweb_xmb_icon_023'), it('Date and Time Settings', 'xmbweb_xmb_icon_014'), it('PS5 XMB Controls', 'xmbweb_xmb_icon_054')] },

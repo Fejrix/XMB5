@@ -41,9 +41,12 @@ var ztXmbNative = (() => {
         V.ITEM_ACTIVE_PAD = 95;
         V.PARENT_COL_X = V.ITEM_ICON_X - 262;
         // PSP: PSP-style XMB proportions (PSP 480x272 measured x4, see docs/PSP_MODE.md)
-        const PSP = !!(spec.psp || opts && opts.psp);
+        const PSP = !!(spec.psp || opts && opts.psp);          // full PSP layout
+        const PSP_UI = PSP || !!(opts && opts.pspUi);          // PSP icons + clock on the original layout
         if (PSP) Object.assign(V, PSP_LAYOUT);
+        else if (PSP_UI) for (const k in PSP_LAYOUT) if (/^PSP_(CLOCK|BATT)/.test(k)) V[k] = PSP_LAYOUT[k];
         V.PSP = PSP;
+        V.PSP_UI = PSP_UI;
         const ICON_SCALE = spec.iconScale || {};
         const ease = {
           // default firmware smoothstep (submenu slide)
@@ -1655,7 +1658,7 @@ var ztXmbNative = (() => {
           const hourDeg = (d.getHours() % 12 + minPart / 60) * 30;
           const HW = Math.max(2.4, R * 0.18);
           const frameW = V.W - V.CLOCK_FRAME_X;
-          if (V.PSP) {
+          if (V.PSP_UI) {
             const pspTxt = two(d.getMonth() + 1) + "/" + two(d.getDate()) + "  " + two(d.getHours()) + ":" + two(d.getMinutes());
             const bx = V.PSP_BATT_X, by = V.PSP_BATT_Y, bw = V.PSP_BATT_W, bh = V.PSP_BATT_H, nub = 6, cells = 3, pad = 5, gap = 4;
             const cw = (bw - nub - 2 * pad - (cells - 1) * gap) / cells;
@@ -1795,7 +1798,7 @@ var ztXmbNative = (() => {
       exports.create = function create(host) {
         const { React, rn } = host, log = host.log || function() {
         };
-        const core = createCore(spec, { psp: !!host.psp });
+        const core = createCore(spec, { psp: !!host.psp && !!host.pspFull, pspUi: !!host.psp });
         const snapCache = {};
         const fontSnap = (px) => {
           if (snapCache[px]) return snapCache[px];
